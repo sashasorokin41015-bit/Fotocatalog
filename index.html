@@ -54,6 +54,12 @@
     <div class="modal-actions"><button type="button" class="btn secondary" id="cancel">Отмена</button><button class="btn" type="submit">Сохранить</button></div>
   </form>
 </dialog>
+<dialog id="viewer">
+  <h2 id="viewTitle">Запись</h2>
+  <img id="viewPhoto" class="preview hidden" alt="Фотография детали">
+  <p id="viewDetails" class="note"></p>
+  <div class="modal-actions"><button type="button" class="btn secondary" id="closeViewer">Закрыть</button><button type="button" class="btn" id="editViewer">Изменить</button></div>
+</dialog>
 <script>
 const DB='fotokatalog-db', STORE='entries'; let db, category='Блоки', editing=null, selectedPhoto=null, entries=[];
 const $=id=>document.getElementById(id);
@@ -65,6 +71,7 @@ function escapeHTML(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','
 function render(){const q=$('search').value.trim().toLowerCase();const list=entries.filter(x=>x.category===category&&(!q||(x.code+' '+(x.details||'')).toLowerCase().includes(q)));$('count').textContent=`${list.length} ${list.length===1?'запись':list.length<5?'записи':'записей'}`;$('items').innerHTML=list.length?list.map(x=>`<article class="card"><div data-open="${x.id}" role="button" tabindex="0" aria-label="Открыть запись ${escapeHTML(x.code)}">${x.photo?`<img class="thumb" src="${x.photo}" alt="">`:`<div class="placeholder">▧</div>`}<div class="meta"><div class="code">${escapeHTML(x.code)}</div><div class="desc">${escapeHTML(x.details||'Без описания')}</div></div></div><div class="card-actions"><button class="btn secondary small" data-edit="${x.id}">Изменить</button><button class="btn danger small" data-delete="${x.id}">Удалить</button></div></article>`).join(''):`<div class="empty">Пока здесь нет записей.<br>Нажми «Добавить фото», чтобы создать первую карточку.</div>`}
 let viewing=null;
 $('items').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit]');const del=e.target.closest('[data-delete]');const open=e.target.closest('[data-open]');if(edit){openEditor(entries.find(x=>x.id===Number(edit.dataset.edit)));return}if(del){const x=entries.find(x=>x.id===Number(del.dataset.delete));if(confirm(`Удалить запись «${x.code}»?`)){await remove(x.id);await refresh()}return}if(open){viewing=entries.find(x=>x.id===Number(open.dataset.open));if(!viewing)return;$('viewTitle').textContent=viewing.code;$('viewDetails').textContent=viewing.details||'Без описания';if(viewing.photo){$('viewPhoto').src=viewing.photo;$('viewPhoto').classList.remove('hidden')}else{$('viewPhoto').removeAttribute('src');$('viewPhoto').classList.add('hidden')} $('viewer').showModal()}});
+$('items').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-open]')){e.preventDefault();e.target.closest('[data-open]').click()}});
 $('closeViewer').onclick=()=>$('viewer').close();
 $('editViewer').onclick=()=>{if(viewing){$('viewer').close();openEditor(viewing)}};
 async function refresh(){entries=await all();render()}
