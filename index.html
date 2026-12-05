@@ -60,6 +60,11 @@
   <p id="viewDetails" class="note"></p>
   <div class="modal-actions"><button type="button" class="btn secondary" id="closeViewer">Закрыть</button><button type="button" class="btn" id="editViewer">Изменить</button></div>
 </dialog>
+
+<dialog id="photoFullscreen" style="width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:12px;border:0;border-radius:0;background:#05080e;overflow:hidden">
+  <button type="button" id="closeFullscreen" class="btn secondary" style="position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:2">Закрыть ✕</button>
+  <img id="fullscreenPhoto" alt="Фотография на весь экран" style="width:100%;height:100%;object-fit:contain;display:block">
+</dialog>
 <script>
 const DB='fotokatalog-db', STORE='entries'; let db, category='Блоки', editing=null, selectedPhoto=null, entries=[];
 const $=id=>document.getElementById(id);
@@ -72,6 +77,10 @@ function render(){const q=$('search').value.trim().toLowerCase();const list=entr
 let viewing=null;
 $('items').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit]');const del=e.target.closest('[data-delete]');const open=e.target.closest('[data-open]');if(edit){openEditor(entries.find(x=>x.id===Number(edit.dataset.edit)));return}if(del){const x=entries.find(x=>x.id===Number(del.dataset.delete));if(confirm(`Удалить запись «${x.code}»?`)){await remove(x.id);await refresh()}return}if(open){viewing=entries.find(x=>x.id===Number(open.dataset.open));if(!viewing)return;$('viewTitle').textContent=viewing.code;$('viewDetails').textContent=viewing.details||'Без описания';if(viewing.photo){$('viewPhoto').src=viewing.photo;$('viewPhoto').classList.remove('hidden')}else{$('viewPhoto').removeAttribute('src');$('viewPhoto').classList.add('hidden')} $('viewer').showModal()}});
 $('items').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-open]')){e.preventDefault();e.target.closest('[data-open]').click()}});
+$('viewPhoto').style.cursor='zoom-in';
+$('viewPhoto').onclick=()=>{if(!$('viewPhoto').src)return;$('fullscreenPhoto').src=$('viewPhoto').src;$('photoFullscreen').showModal()};
+$('closeFullscreen').onclick=()=>$('photoFullscreen').close();
+$('photoFullscreen').addEventListener('click',e=>{if(e.target===$('photoFullscreen'))$('photoFullscreen').close()});
 $('closeViewer').onclick=()=>$('viewer').close();
 $('editViewer').onclick=()=>{if(viewing){$('viewer').close();openEditor(viewing)}};
 async function refresh(){entries=await all();render()}
